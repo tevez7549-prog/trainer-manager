@@ -1,0 +1,28 @@
+name: Keep database awake
+
+# Supabase's free plan pauses a project after about a week with no use.
+# A tiny read twice a day counts as use, so the app never goes to sleep.
+on:
+  schedule:
+    - cron: '17 1,13 * * *'   # 08:17 and 20:17 Bangkok time
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read one row from the database
+        env:
+          URL: https://tfuafjdhxzlagclbnmws.supabase.co
+          # publishable key: the same one that ships inside the app, safe to be public
+          KEY: sb_publishable_Sx2LbG2Z5Ym8B2ECq0z8tw_DMDlOUIC
+        run: |
+          for i in 1 2 3; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/rest/v1/exercises?select=id&limit=1" \
+              -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
+            echo "attempt $i: HTTP $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 20
+          done
+          echo "::error::Database did not answer. It may be paused: open supabase.com and press Restore."
+          exit 1
