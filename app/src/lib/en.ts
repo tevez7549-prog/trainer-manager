@@ -941,7 +941,7 @@ export const EN: Record<string, string> = {
  "ถ่ายหรือเลือกรูปอาหารก่อน": "Take or choose a food photo first",
  "พิมพ์สิ่งที่กิน เช่น ข้าวสวย 100 กรัม": "Type what you ate, e.g. steamed rice 100 g",
  "AI ยังไม่เปิดใช้ (ผู้ดูแลยังไม่ได้ใส่คีย์) · ใช้ \"ค้นหา\" หรือ \"สร้างเอง\" ไปก่อน": "AI isn't enabled yet (admin hasn't added a key) · Use \"Search\" or \"Custom\" for now",
- "ใช้ AI ครบ 30 ครั้งของวันนี้แล้ว · พรุ่งนี้ใช้ได้ใหม่": "You've used all 30 AI requests today · Try again tomorrow",
+ "ใช้ AI ครบ 50 ครั้งของวันนี้แล้ว · พรุ่งนี้ใช้ได้ใหม่": "You've used all 50 AI requests today · Try again tomorrow",
  "AI อ่านรูปนี้ไม่ออก ลองถ่ายใกล้ขึ้น หรือพิมพ์บอกเพิ่มว่ากินอะไร": "AI couldn't read this photo. Try a closer shot or describe what you ate",
  "AI ไม่เข้าใจข้อความนี้ ลองพิมพ์ชื่ออาหารกับปริมาณ": "AI didn't understand this. Try typing a food name and amount",
  "AI ตอบไม่ได้ตอนนี้ ลองใหม่อีกครั้ง": "AI can't respond right now. Please try again",

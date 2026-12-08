@@ -595,7 +595,7 @@ function AiText({ onSave, busy, photo }: { onSave: (i: NewItem) => void; busy: b
     if (error) { try { code = (await (error as any).context.json()).error; } catch { code = 'ai_failed'; } }
     if (code) {
       setErr(code === 'ai_not_configured' ? 'AI ยังไม่เปิดใช้ (ผู้ดูแลยังไม่ได้ใส่คีย์) · ใช้ "ค้นหา" หรือ "สร้างเอง" ไปก่อน'
-        : code === 'daily_limit' ? 'ใช้ AI ครบ 30 ครั้งของวันนี้แล้ว · พรุ่งนี้ใช้ได้ใหม่'
+        : code === 'daily_limit' ? 'ใช้ AI ครบ 50 ครั้งของวันนี้แล้ว · พรุ่งนี้ใช้ได้ใหม่'
         : code === 'ai_bad_output' ? (photo ? 'AI อ่านรูปนี้ไม่ออก ลองถ่ายใกล้ขึ้น หรือพิมพ์บอกเพิ่มว่ากินอะไร' : 'AI ไม่เข้าใจข้อความนี้ ลองพิมพ์ชื่ออาหารกับปริมาณ')
         : 'AI ตอบไม่ได้ตอนนี้ ลองใหม่อีกครั้ง');
       return;
