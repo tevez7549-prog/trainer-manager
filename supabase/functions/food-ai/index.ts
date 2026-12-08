@@ -1,5 +1,5 @@
 // "ค้นหาด้วย AI": turns what someone typed ("ข้าวสวย 100 กรัม", "ผัดกะเพราหมูสับหนึ่งจาน") into food items
-// (or a photo of the plate) with estimated calories and macros. Uses the cheapest Claude model; the API key stays on the server.
+// (or a photo of the plate) with estimated calories and macros. Uses Claude Sonnet; the API key stays on the server.
 // Signed-in users only, 30 lookups per person per day.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
@@ -12,7 +12,7 @@ const cors = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
-const MODEL = "claude-haiku-5-5";
+const MODEL = "claude-sonnet-5-5";
 const DAILY_LIMIT = 30;
 
 const SYSTEM = `You estimate nutrition for food a Thai user typed or photographed. Reply with JSON only, no prose, in this shape:
