@@ -1692,5 +1692,8 @@ export const EN: Record<string, string> = {
  "ใส่ปริมาณที่ค่าเหล่านี้อ้างอิง": "Enter the amount these values are for",
  "ตัวเลขไม่ถูกต้อง": "Invalid number",
  "เลือกจากอัลบั้ม": "From album",
- "เปิดรูปนี้ไม่ได้ ลองเลือกรูปอื่น": "Couldn't open this photo \u00b7 try another"
+ "เปิดรูปนี้ไม่ได้ ลองเลือกรูปอื่น": "Couldn't open this photo \u00b7 try another",
+ "บอก AI ว่าในรูปมีอะไร (ไม่บังคับ)": "Tell the AI what's in the photo (optional)",
+ "แก้ข้อความแล้วกด \"ให้ AI ดูรูปอีกครั้ง\"": "Edit the text, then tap \"Ask AI again\"",
+ "พิมพ์ก่อนแล้วค่อยถ่ายหรือเลือกรูป AI จะใช้ข้อความนี้ประกอบ · ไม่พิมพ์ก็ได้": "Type first, then take or pick the photo; the AI uses your text too \u00b7 optional"
 };

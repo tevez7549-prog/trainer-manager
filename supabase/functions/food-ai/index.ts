@@ -22,6 +22,7 @@ Rules:
 - grams = estimated weight of that amount (null for drinks measured in ml is fine; then use ml as grams).
 - Values are for the whole amount eaten, not per 100 g. Use typical Thai street-food / home-cooking values.
 - Round kcal to whole numbers and macros to one decimal.
+- Photos with text: the text is the user's own description of the photo (foods, weights, how much was eaten). Trust it over what you see; use the photo for anything it leaves out.
 - Photos: name what you see. If it shows raw ingredients or a pack (e.g. a tray of eggs), give one typical serving (e.g. 1 ฟอง) and say in note how many you see.
 - Always answer with the JSON object only, even when unsure; put doubts in note.
 - If it is not food at all, return {"items":[],"note":"ไม่ใช่อาหาร"}.`;
@@ -49,7 +50,7 @@ Deno.serve(async (req) => {
 
   let body: { q?: string; image?: string; media_type?: string };
   try { body = await req.json(); } catch { return json({ error: "bad json" }, 400); }
-  const q = String(body.q || "").trim().slice(0, 200);
+  const q = String(body.q || "").trim().slice(0, 500);
   const image = typeof body.image === "string" && body.image.length < 6_000_000 ? body.image : null;
   const mediaType = ["image/jpeg", "image/png", "image/webp"].includes(String(body.media_type)) ? String(body.media_type) : "image/jpeg";
   if (!q && !image) return json({ error: "empty" }, 400);

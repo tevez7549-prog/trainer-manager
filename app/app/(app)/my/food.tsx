@@ -620,12 +620,14 @@ function AiText({ onSave, busy, photo }: { onSave: (i: NewItem) => void; busy: b
   return <>
     {err ? <Notice text={err} /> : null}
     {photo ? <>
+      <Field label="บอก AI ว่าในรูปมีอะไร (ไม่บังคับ)" value={q} onChangeText={setQ} multiline maxLength={500}
+        placeholder="เช่น ข้าวสวย 150 g, อกไก่ย่าง 120 g, ไข่ต้ม 2 ฟอง · กินไปครึ่งจาน" style={{ minHeight: 72, textAlignVertical: 'top', paddingVertical: 12 }}
+        hint={pic ? 'แก้ข้อความแล้วกด "ให้ AI ดูรูปอีกครั้ง"' : 'พิมพ์ก่อนแล้วค่อยถ่ายหรือเลือกรูป AI จะใช้ข้อความนี้ประกอบ · ไม่พิมพ์ก็ได้'} />
       {pic ? <Image source={{ uri: pic.preview }} accessibilityLabel="รูปอาหารที่เลือก" style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: R.field, backgroundColor: C.surface2 }} resizeMode="cover" /> : null}
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Btn kind={pic ? 'ghost' : 'primary'} icon="camera" label={pic ? 'ถ่ายใหม่' : 'ถ่ายรูป'} onPress={() => pick(true)} style={{ flex: 1 }} />
         <Btn kind="ghost" icon="image" label="เลือกจากอัลบั้ม" onPress={() => pick(false)} style={{ flex: 1 }} />
       </View>
-      <Field label="บอก AI เพิ่ม (ไม่บังคับ)" value={q} onChangeText={setQ} placeholder="เช่น กินไปครึ่งจาน, ไม่ใส่ไข่" />
       {pic?.b64 || asking ? <Btn icon="sparkles" label={asking ? 'AI กำลังดูรูป… (ราว 5 วินาที)' : 'ให้ AI ดูรูปอีกครั้ง'} onPress={() => ask()} loading={asking} /> : null}
     </> : <>
       <Field label="กินอะไรไป" value={q} onChangeText={setQ} placeholder="เช่น ข้าวสวย 100 กรัม, ผัดกะเพราหมูสับ 1 จาน" autoFocus onSubmitEditing={() => ask()} returnKeyType="search" />
