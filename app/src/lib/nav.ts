@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { supabase } from './supabase';
 import { useAuth } from './auth';
@@ -31,13 +32,40 @@ export const TRAINER_TABS: Tab[] = [
   { k: 'library', t: 'คลังท่า', icon: 'dumbbell', href: '/trainer/library' },
   { k: 'me', t: 'ฉัน', icon: 'user', href: '/me?from=trainer' },
 ];
-export const MEMBER_TABS: Tab[] = [
+export const FULL_TABS: Tab[] = [
   { k: 'home', t: 'หน้าแรก', icon: 'house', href: '/?me=1' },
   { k: 'train', t: 'ออกกำลัง', icon: 'dumbbell', href: '/my/train' },
   { k: 'food', t: 'อาหาร', icon: 'utensils', href: '/my/food' },
   { k: 'group', t: 'กลุ่ม', icon: 'users', href: '/groups' },
   { k: 'me', t: 'ฉัน', icon: 'user', href: '/me?from=member' },
 ];
+
+/** Food-logging mode (the default): only what's needed every day, logging food and tracking results */
+export const FOCUS_TABS: Tab[] = [
+  { k: 'food', t: 'อาหาร', icon: 'utensils', href: '/my/food' },
+  { k: 'body', t: 'ติดตามผล', icon: 'activity', href: '/my/body' },
+  { k: 'me', t: 'ฉัน', icon: 'user', href: '/me?from=member' },
+];
+/** @deprecated use useMemberTabs(); kept so old imports still compile */
+export const MEMBER_TABS = FULL_TABS;
+
+// Saved per device. Web storage is synchronous, so the first frame already shows the right menu.
+const FOCUS_KEY = 'tm-focus-food';
+let focus: boolean = (() => {
+  try { if (Platform.OS === 'web') { const v = globalThis.localStorage?.getItem(FOCUS_KEY); return v == null ? true : v === 'true'; } } catch { /* blocked */ }
+  return true;
+})();
+const subs = new Set<(v: boolean) => void>();
+if (Platform.OS !== 'web') getJSON<boolean>(FOCUS_KEY).then(v => { if (v != null && v !== focus) { focus = v; subs.forEach(f => f(v)); } });
+
+export function setFocusMode(v: boolean) { focus = v; setJSON(FOCUS_KEY, v); subs.forEach(f => f(v)); }
+export function useFocusMode(): boolean {
+  const [v, setV] = useState(focus);
+  useEffect(() => { subs.add(setV); setV(focus); return () => { subs.delete(setV); }; }, []);
+  return v;
+}
+/** Bottom menu for personal use: food-logging mode, or everything (home, training, groups) */
+export function useMemberTabs(): Tab[] { return useFocusMode() ? FOCUS_TABS : FULL_TABS; }
 
 export function tabsFor(role: Role | null | undefined, gymId?: string, desk = false): Tab[] {
   if (!gymId) return [];

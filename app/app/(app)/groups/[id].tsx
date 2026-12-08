@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { supabase, thError } from '../../../src/lib/supabase';
 import { useAuth } from '../../../src/lib/auth';
-import { MEMBER_TABS } from '../../../src/lib/nav';
+import { useMemberTabs } from '../../../src/lib/nav';
 import { addDays, thDateTs, thTime, todayISO } from '../../../src/lib/gym';
 import {
   ago, daysSince, foodState, groupDays, groupFood, groupStreak, inviteUrl, KIND, MAX_MEMBERS, weekBoard,
@@ -21,6 +21,7 @@ type Tab = 'feed' | 'food' | 'board' | 'people';
 const mins = (a: string, b: string | null) => (b ? Math.max(0, Math.round((new Date(b).getTime() - new Date(a).getTime()) / 60000)) : 0);
 
 export default function GroupPage() {
+  const memberTabs = useMemberTabs();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { profile } = useAuth();
   const [g, setG] = useState<Group | null | undefined>(undefined);
@@ -122,7 +123,7 @@ export default function GroupPage() {
   }
 
   return (
-    <Screen footer={<TabBar tabs={MEMBER_TABS} active="group" />}>
+    <Screen footer={<TabBar tabs={memberTabs} active="group" />}>
       <Header title={g.name} sub={`${KIND[g.kind]?.t ?? ''} · ${people.length}/${MAX_MEMBERS} คน`} back={back}
         right={<Pressable accessibilityRole="button" accessibilityLabel="ชวนเข้ากลุ่ม" onPress={() => setInviting(!inviting)}
           style={{ width: 44, height: 44, borderRadius: R.field, borderWidth: 1, borderColor: C.line, backgroundColor: inviting ? C.accentSoft : C.surface, alignItems: 'center', justifyContent: 'center' }}>

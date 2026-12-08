@@ -3,14 +3,14 @@ import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { supabase, thError } from '../../src/lib/supabase';
 import { useAuth } from '../../src/lib/auth';
-import { Btn, Card, Chips, Field, H, Notice, Screen, Txt } from '../../src/ui';
+import { Btn, Card, Chips, Field, H, Notice, Screen, Toggle, Txt } from '../../src/ui';
 import { useThemeMode, type ThemeMode } from '../../src/lib/themePref';
 import { KEEP, useLang, type Lang } from '../../src/lib/i18n';
 import { C, R } from '../../src/lib/theme';
 import { phoneError, splitE164, toE164 } from '../../src/lib/phone';
 import { PhoneField } from '../../src/ui/PhoneField';
 import { TabBar } from '../../src/ui/TabBar';
-import { gymHref, MEMBER_TABS, operatorTabs, rememberGym, TRAINER_TABS, useModes } from '../../src/lib/nav';
+import { gymHref, operatorTabs, setFocusMode, useFocusMode, useMemberTabs, rememberGym, TRAINER_TABS, useModes } from '../../src/lib/nav';
 import { Icon } from '../../src/ui/Icon';
 import { Pressable } from 'react-native';
 import { ROLE_TH } from '../../src/lib/gym';
@@ -26,7 +26,9 @@ export default function Me() {
   const { lang, setLang } = useLang();
   const { from, g } = useLocalSearchParams<{ from?: string; g?: string }>();
   const modes = useModes();
-  const tabs = from === 'trainer' ? TRAINER_TABS : from === 'member' ? MEMBER_TABS : from === 'desk' && g ? operatorTabs(g) : null;
+  const focus = useFocusMode();
+  const memberTabs = useMemberTabs();
+  const tabs = from === 'trainer' ? TRAINER_TABS : from === 'member' ? memberTabs : from === 'desk' && g ? operatorTabs(g) : null;
   const [name, setName] = useState(profile?.display_name ?? '');
   const init = splitE164(profile?.phone);
   const [country, setCountry] = useState(init.country);
@@ -65,9 +67,19 @@ export default function Me() {
         </View>
         <Txt size={14} style={{ color: C.brandInk, textAlign: 'center' }}>ให้ยิม เทรนเนอร์ หรือคนที่จะดูแลคุณ สแกน QR นี้ หรือบอก UID</Txt>
       </View>
-      {from === 'member' || !tabs ? (
+      {(from === 'member' || !tabs) && !focus ? (
         <Card style={{ gap: 0, paddingVertical: 4 }}>
           <Row ic="scale" title="ร่างกาย" sub="น้ำหนัก สัดส่วน รูปความคืบหน้า" onPress={() => router.push('/my/body' as any)} />
+        </Card>
+      ) : null}
+      {from === 'member' || !tabs ? (
+        <Card>
+          <Toggle label="โหมดจดอาหาร" value={focus} onChange={setFocusMode}
+            hint={focus ? 'แถบล่างมีแค่ อาหาร · ติดตามผล · ฉัน และเปิดแอปมาเจอหน้าอาหารทันที' : 'ปิดอยู่ · แสดงเมนูเต็ม: หน้าแรก ออกกำลัง อาหาร กลุ่ม'} />
+          {focus ? <View style={{ gap: 0, marginTop: 4 }}>
+            <Row ic="dumbbell" title="ออกกำลัง" sub="จดเวท คาร์ดิโอ โปรแกรม" onPress={() => router.push('/my/train' as any)} />
+            <Row ic="users" title="กลุ่ม" sub="แชร์อาหารและผลกับเพื่อน" onPress={() => router.push('/groups' as any)} />
+          </View> : null}
         </Card>
       ) : null}
       <Card>
@@ -105,12 +117,12 @@ export default function Me() {
           ))}
         </Card>
       ) : null}
-      <Card style={{ gap: 0, paddingVertical: 4 }}>
+      {focus ? null : <Card style={{ gap: 0, paddingVertical: 4 }}>
         <Row ic="plus" title="สร้างยิมของฉัน" sub="สำหรับเจ้าของยิม: สมาชิก แพ็กเกจรายเดือน PT และเทรนเนอร์" onPress={() => router.push('/gym/new' as any)} />
         {modes.ready && !modes.hasOwnTrainerAccount ? (
           <Row ic="plus" title="สร้างบัญชีเทรนเนอร์" sub="สำหรับเทรนเนอร์: ดูแลลูกเทรน นัด ตัดครั้ง และจัดโปรแกรม" onPress={makeTrainer} />
         ) : null}
-      </Card>
+      </Card>}
       {profile.is_super_admin ? <Btn kind="ghost" icon="shield" label="หลังบ้าน (Super Admin)" onPress={() => router.push('/admin' as any)} /> : null}
       <Btn kind="danger" icon="log-out" label="ออกจากระบบ" onPress={signOut} />
     </Screen>

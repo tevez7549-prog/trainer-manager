@@ -4,7 +4,7 @@ import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { supabase, thError } from '../../../src/lib/supabase';
 import { useAuth } from '../../../src/lib/auth';
 import { addDays, thDate, thDateTs, todayISO } from '../../../src/lib/gym';
-import { MEMBER_TABS } from '../../../src/lib/nav';
+import { useMemberTabs } from '../../../src/lib/nav';
 import { fmt1, PART_TH, type Exercise, type Workout } from '../../../src/lib/me';
 import { Btn, Card, ConfirmBtn, Empty, Field, H, Header, Label, Notice, Screen, Stat, Txt } from '../../../src/ui';
 import { Icon } from '../../../src/ui/Icon';
@@ -22,6 +22,7 @@ type Program = { id: string; name: string; planned_for: string | null; created_a
 type Draft = { title: string; trainerId: string | null; ex: { ex: Exercise; sets: { reps: string; kg: string }[] }[] };
 
 export default function TrainPage() {
+  const memberTabs = useMemberTabs();
   const { profile } = useAuth();
   const [programs, setPrograms] = useState<Program[] | null>(null);
   const [mine, setMine] = useState<Template[]>([]);
@@ -85,7 +86,7 @@ export default function TrainPage() {
   }, [params.program, params.split, params.new]);
 
   return (
-    <Screen footer={<TabBar tabs={MEMBER_TABS} active="train" />}>
+    <Screen footer={<TabBar tabs={memberTabs} active="train" />}>
       <Header title="ออกกำลัง" />
       {msg ? <Notice text={msg.t} kind={msg.ok ? 'ok' : 'bad'} /> : null}
 

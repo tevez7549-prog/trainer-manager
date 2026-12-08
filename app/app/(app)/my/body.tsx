@@ -4,7 +4,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { supabase, thError } from '../../../src/lib/supabase';
 import { useAuth } from '../../../src/lib/auth';
 import { thDate, todayISO } from '../../../src/lib/gym';
-import { MEMBER_TABS } from '../../../src/lib/nav';
+import { useMemberTabs } from '../../../src/lib/nav';
 import { uuid } from '../../../src/lib/store';
 import { ANGLE_TH, fmt1, type Body, type Photo } from '../../../src/lib/me';
 import { Btn, Card, Chips, ConfirmBtn, DateField, Field, H, Header, Label, Notice, Screen, Toggle, Txt } from '../../../src/ui';
@@ -20,6 +20,7 @@ const KEYS: { k: Key; t: string; unit: string }[] = [
 ];
 
 export default function BodyPage() {
+  const memberTabs = useMemberTabs();
   const { profile } = useAuth();
   const { add } = useLocalSearchParams<{ add?: string }>();
   const [rows, setRows] = useState<Body[] | null>(null);
@@ -56,8 +57,9 @@ export default function BodyPage() {
   }
 
   return (
-    <Screen footer={<TabBar tabs={MEMBER_TABS} active="me" />}>
-      <Header title="ร่างกาย" back={() => router.replace('/me?from=member' as any)} />
+    <Screen footer={<TabBar tabs={memberTabs} active={memberTabs.some(t => t.k === 'body') ? 'body' : 'me'} />}>
+      {memberTabs.some(t => t.k === 'body') ? <Header title="ติดตามผล" sub="น้ำหนัก สัดส่วน InBody และรูปความคืบหน้า" />
+        : <Header title="ร่างกาย" back={() => router.replace('/me?from=member' as any)} />}
       {msg ? <Notice text={msg.t} kind={msg.ok ? 'ok' : 'bad'} /> : null}
 
       {adding ? <AddBody last={rows?.[0] ?? null} onDone={(t) => { setAdding(false); if (t) done(t); }} />

@@ -4,7 +4,7 @@ import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { supabase, thError } from '../../../src/lib/supabase';
 import { useAuth } from '../../../src/lib/auth';
 import { addDays, thDate, todayISO } from '../../../src/lib/gym';
-import { MEMBER_TABS } from '../../../src/lib/nav';
+import { useMemberTabs } from '../../../src/lib/nav';
 import {
   ACTIVITY, addItem, calcTarget, fmt1, latestTarget, loadDay, MEAL_NAMES, totals,
   type Food, type Meal, type MealItem, type Target,
@@ -34,6 +34,7 @@ const macroLine = (i: { kcal: number; protein_g: number; carb_g: number; fat_g: 
   `${Math.round(i.kcal)} kcal · P ${Math.round(i.protein_g)} C ${Math.round(i.carb_g)} F ${Math.round(i.fat_g)}`;
 
 export default function FoodPage() {
+  const memberTabs = useMemberTabs();
   const { profile } = useAuth();
   const { add } = useLocalSearchParams<{ add?: string }>();
   const [day, setDay] = useState(todayISO());
@@ -73,7 +74,7 @@ export default function FoodPage() {
 
 
   return (
-    <Screen footer={<TabBar tabs={MEMBER_TABS} active="food" />}>
+    <Screen footer={<TabBar tabs={memberTabs} active="food" />}>
       <Header title="อาหาร" right={
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Pressable accessibilityRole="button" accessibilityLabel="วันก่อน" onPress={() => setDay(addDays(day, -1))} style={{ padding: 10 }}><Icon name="chevron-left" size={20} /></Pressable>

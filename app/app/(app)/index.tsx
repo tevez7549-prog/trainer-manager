@@ -1,11 +1,11 @@
 import { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { supabase, thError } from '../../src/lib/supabase';
 import { getJSON } from '../../src/lib/store';
 import { useAuth } from '../../src/lib/auth';
 import { addDays, thDate, todayISO } from '../../src/lib/gym';
-import { MEMBER_TABS } from '../../src/lib/nav';
+import { useFocusMode, useMemberTabs } from '../../src/lib/nav';
 import { STATUS_TH, type Member } from '../../src/lib/counter';
 import { prettyPhone } from '../../src/lib/phone';
 import { apptRange, dayLabel, sessionsLeft, toTs } from '../../src/lib/trainer';
@@ -19,6 +19,8 @@ import { C, R } from '../../src/lib/theme';
 
 /** Opening the app: everyone starts on their own home; gym and trainer work is one tap away in Me › Switch mode */
 export default function Home() {
+  // food-logging mode: the app opens straight on today's food
+  if (useFocusMode()) return <Redirect href={'/my/food' as any} />;
   return <MemberHome />;
 }
 
@@ -29,6 +31,7 @@ type Nudge = { id: string; group_id: string; group_name: string; from_name: stri
 type Card_ = Member & { gym: { name: string } | null };
 
 function MemberHome() {
+  const memberTabs = useMemberTabs();
   const { profile } = useAuth();
   const [cards, setCards] = useState<Card_[] | null>(null);
   const [tcs, setTcs] = useState<Tc[]>([]);
@@ -126,7 +129,7 @@ function MemberHome() {
   const old = (cards ?? []).filter(isOld);
 
   return (
-    <Screen footer={<TabBar tabs={MEMBER_TABS} active="home" />}>
+    <Screen footer={<TabBar tabs={memberTabs} active="home" />}>
       <View style={{ gap: 2, paddingTop: 8 }}>
         <Txt muted size={14}>สวัสดี</Txt>
         <H size={24}>{profile?.display_name}</H>

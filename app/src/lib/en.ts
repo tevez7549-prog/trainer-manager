@@ -1661,5 +1661,12 @@ export const EN: Record<string, string> = {
  "· ไม่มีในคลัง สร้างเองได้": "· not in the library? make your own",
  "ไม่เจอท่า ลองคำอื่น หรือกด + ท่าของฉัน": "No moves found · try another word, or tap + My move",
  "สร้างแล้วเพิ่ม": "Create and add",
- "สร้างท่า": "Create move"
+ "สร้างท่า": "Create move",
+ "ติดตามผล": "Progress",
+ "น้ำหนัก สัดส่วน InBody และรูปความคืบหน้า": "Weight, measurements, InBody and progress photos",
+ "โหมดจดอาหาร": "Food-logging mode",
+ "แถบล่างมีแค่ อาหาร · ติดตามผล · ฉัน และเปิดแอปมาเจอหน้าอาหารทันที": "Bottom menu shows only Food \u00b7 Progress \u00b7 Me, and the app opens on Food",
+ "ปิดอยู่ · แสดงเมนูเต็ม: หน้าแรก ออกกำลัง อาหาร กลุ่ม": "Off \u00b7 full menu: Home, Training, Food, Groups",
+ "จดเวท คาร์ดิโอ โปรแกรม": "Log weights, cardio, programs",
+ "แชร์อาหารและผลกับเพื่อน": "Share food and results with friends"
 };

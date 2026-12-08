@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { supabase, thError } from '../../../src/lib/supabase';
 import { useAuth } from '../../../src/lib/auth';
-import { MEMBER_TABS } from '../../../src/lib/nav';
+import { useMemberTabs } from '../../../src/lib/nav';
 import { TC_COLS, tcName, type TC } from '../../../src/lib/trainer';
 import { groupDays, groupStreak, KIND, myGroups, takePendingJoin, type Group } from '../../../src/lib/groups';
 import { Btn, Card, Empty, Field, H, Label, Notice, Pill, Row, Screen, Txt } from '../../../src/ui';
@@ -16,6 +16,7 @@ type Sent = { id: string; to_name: string };
 
 /** Groups tab: train with your partner, family or friends, and the people you look after */
 export default function Groups() {
+  const memberTabs = useMemberTabs();
   const { profile } = useAuth();
   const [groups, setGroups] = useState<G[] | null>(null);
   const [care, setCare] = useState<TC[]>([]);
@@ -54,7 +55,7 @@ export default function Groups() {
   const meToday = hero && profile ? hero.streak.trainedToday.has(profile.id) : false;
 
   return (
-    <Screen footer={<TabBar tabs={MEMBER_TABS} active="group" />}>
+    <Screen footer={<TabBar tabs={memberTabs} active="group" />}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 8 }}>
         <H size={24} style={{ flex: 1 }}>กลุ่ม</H>
         <Btn kind="ghost" icon="plus" label="สร้างกลุ่ม" onPress={() => router.push('/groups/new' as any)} />
