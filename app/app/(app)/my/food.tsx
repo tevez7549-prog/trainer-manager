@@ -16,6 +16,7 @@ import { Icon } from '../../../src/ui/Icon';
 import { TabBar } from '../../../src/ui/TabBar';
 import { gramsOf, MacroSplit, STYLES, type Split } from '../../../src/ui/MacroSplit';
 import { ScrollBox } from '../../../src/ui/ScrollBox';
+import { Quota } from '../../../src/ui/Quota';
 import { C, R } from '../../../src/lib/theme';
 import { getLang } from '../../../src/lib/i18n';
 
@@ -94,6 +95,7 @@ export default function FoodPage() {
         </Card>
       </Pressable>
       {setting ? <TargetForm current={target ?? null} onDone={(t) => { setSetting(false); if (t) done(t); }} /> : null}
+      {today && profile && target !== undefined ? <Quota userId={profile.id} eaten={totals(meals.flatMap(m => m.items))} target={target} /> : null}
 
       <Label>{today ? 'มื้อวันนี้' : `มื้อวันที่ ${thDate(day)}`}</Label>
       <Card style={{ gap: 0, paddingVertical: 4 }}>

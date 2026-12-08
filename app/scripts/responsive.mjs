@@ -68,6 +68,13 @@ async function mock(page) {
     if (p === '/rest/v1/profiles') return json(one ? profile : [profile]);
     if (p === '/rest/v1/consents') return json(one ? { id: 'c1' } : [{ id: 'c1' }]);
     if (p === '/rest/v1/exercises') return json(one ? exercises[0] : exercises);
+    if (p === '/rest/v1/food_staples') return json([
+      { id: 's1', name: 'ข้าวสวย', unit: 'g', per_qty: 100, kcal: 130, protein_g: 2.7, carb_g: 28.2, fat_g: 0.3, cat: null, position: 1 },
+      { id: 's2', name: 'ขนมปังโฮลวีท', unit: 'แผ่น', per_qty: 1, kcal: 80, protein_g: 3.5, carb_g: 14, fat_g: 1, cat: null, position: 2 },
+      { id: 's3', name: 'สันนอกหมู (ดิบ)', unit: 'g', per_qty: 100, kcal: 143, protein_g: 21.4, carb_g: 0, fat_g: 5.7, cat: null, position: 3 },
+      { id: 's4', name: 'ไข่ไก่', unit: 'ฟอง', per_qty: 1, kcal: 72, protein_g: 6.3, carb_g: 0.4, fat_g: 4.8, cat: null, position: 4 },
+      { id: 's5', name: 'น้ำมันพืช', unit: 'ช้อนโต๊ะ', per_qty: 1, kcal: 120, protein_g: 0, carb_g: 0, fat_g: 13.6, cat: null, position: 5 },
+    ]);
     if (p === '/rest/v1/nutrition_targets') return json(one ? target : [target]);
     if (p === '/rest/v1/gyms') return json(one ? gym : [gym]);
     if (p === '/rest/v1/gym_staff') return json(one ? { role: 'owner' } : [{ role: 'owner', gym_id: gym.id, gym }]);
