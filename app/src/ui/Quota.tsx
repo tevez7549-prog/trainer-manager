@@ -171,13 +171,19 @@ function StapleForm({ s, nextPos, onDone }: { s: Staple | null; nextPos: number;
         : <View style={{ flex: 1, justifyContent: 'flex-end', paddingBottom: 14 }}><Txt muted>กรัม</Txt></View>}
     </View>
     <View style={{ flexDirection: 'row', gap: 10 }}>
-      <View style={{ flex: 1 }}><Field label="kcal" value={kcal} onChangeText={setKcal} keyboardType="decimal-pad" /></View>
       <View style={{ flex: 1 }}><Field label="โปรตีน g" value={p} onChangeText={setP} keyboardType="decimal-pad" /></View>
+      <View style={{ flex: 1 }}><Field label="คาร์บ g" value={c} onChangeText={setC} keyboardType="decimal-pad" /></View>
     </View>
     <View style={{ flexDirection: 'row', gap: 10 }}>
-      <View style={{ flex: 1 }}><Field label="คาร์บ g" value={c} onChangeText={setC} keyboardType="decimal-pad" /></View>
       <View style={{ flex: 1 }}><Field label="ไขมัน g" value={f} onChangeText={setF} keyboardType="decimal-pad" /></View>
+      <View style={{ flex: 1 }}><Field label="kcal" value={kcal} onChangeText={setKcal} keyboardType="decimal-pad" /></View>
     </View>
+    <Btn kind="ghost" icon="refresh-cw" label="คำนวณแคลจาก macro" onPress={() => {
+      const [pp, cc, ff] = [num(p || '0'), num(c || '0'), num(f || '0')];
+      if ([pp, cc, ff].some(Number.isNaN)) return setErr('ตัวเลขโปรตีน คาร์บ ไขมันไม่ถูกต้อง');
+      setErr(''); setKcal(String(Math.round(pp * 4 + cc * 4 + ff * 9)));
+    }} />
+    <Txt muted size={12.5}>โปรตีน 4 + คาร์บ 4 + ไขมัน 9 kcal ต่อกรัม</Txt>
     <Chips label="หมวด" options={[{ v: 'auto', t: 'อัตโนมัติ' }, { v: 'carb', t: 'คาร์บ' }, { v: 'protein', t: 'โปรตีน' }, { v: 'fat', t: 'ไขมัน' }]} value={cat} onChange={v => setCat(v as any)} />
     <View style={{ flexDirection: 'row', gap: 10 }}>
       <Btn kind="ghost" label="ยกเลิก" onPress={() => onDone(null)} style={{ flex: 1 }} />

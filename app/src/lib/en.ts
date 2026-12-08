@@ -1718,5 +1718,8 @@ export const EN: Record<string, string> = {
  "กระโดดเชือก": "Jump rope",
  "เลือกหรือพิมพ์ว่าทำอะไร": "Pick or type an activity",
  "ใส่จำนวนนาที": "Enter minutes",
- "ใส่จำนวนนาที 1–10000": "Enter 1\u201310000 minutes"
+ "ใส่จำนวนนาที 1–10000": "Enter 1\u201310000 minutes",
+ "คำนวณแคลจาก macro": "Calculate kcal from macros",
+ "โปรตีน 4 + คาร์บ 4 + ไขมัน 9 kcal ต่อกรัม": "Protein 4 + carbs 4 + fat 9 kcal per gram",
+ "ตัวเลขโปรตีน คาร์บ ไขมันไม่ถูกต้อง": "Protein, carb or fat number is invalid"
 };
