@@ -63,10 +63,11 @@ export default function BodyPage() {
         : <Header title="ร่างกาย" back={() => router.replace('/me?from=member' as any)} />}
       {msg ? <Notice text={msg.t} kind={msg.ok ? 'ok' : 'bad'} /> : null}
 
+      {profile ? <CardioCard userId={profile.id} /> : null}
+
       {adding ? <AddBody last={rows?.[0] ?? null} onDone={(t) => { setAdding(false); if (t) done(t); }} />
         : <Btn icon="plus" label="บันทึกวันนี้" onPress={() => setAdding(true)} />}
 
-      {profile ? <CardioCard userId={profile.id} /> : null}
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {KEYS.map(k => {
