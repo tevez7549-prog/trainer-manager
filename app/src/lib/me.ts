@@ -29,11 +29,19 @@ export async function latestTarget(userId: string): Promise<Target | null> {
   return ((data as Target[]) ?? [])[0] ?? null;
 }
 
+/** The four usual meals keep their order; extra ones (ของว่างบ่าย, หลังเทรน …) follow, in the order they were added */
+export function mealPos(name: string): number {
+  const i = MEAL_NAMES.indexOf(name);
+  if (i >= 0) return i;
+  const d = new Date();
+  return 10 + d.getHours() * 60 + d.getMinutes();
+}
+
 /** Find or create the meal row for that day and name, then add an item to it */
 export async function addItem(userId: string, day: string, mealName: string, item: Omit<MealItem, 'id' | 'meal_id'>) {
   let { data: m } = await supabase.from('meals').select('id').eq('user_id', userId).eq('eaten_on', day).eq('name', mealName).maybeSingle();
   if (!m) {
-    const r = await supabase.from('meals').insert({ user_id: userId, eaten_on: day, name: mealName, position: Math.max(0, MEAL_NAMES.indexOf(mealName)) }).select('id').single();
+    const r = await supabase.from('meals').insert({ user_id: userId, eaten_on: day, name: mealName, position: mealPos(mealName) }).select('id').single();
     if (r.error) return { error: r.error };
     m = r.data;
   }

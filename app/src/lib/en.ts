@@ -1721,5 +1721,15 @@ export const EN: Record<string, string> = {
  "ใส่จำนวนนาที 1–10000": "Enter 1\u201310000 minutes",
  "คำนวณแคลจาก macro": "Calculate kcal from macros",
  "โปรตีน 4 + คาร์บ 4 + ไขมัน 9 kcal ต่อกรัม": "Protein 4 + carbs 4 + fat 9 kcal per gram",
- "ตัวเลขโปรตีน คาร์บ ไขมันไม่ถูกต้อง": "Protein, carb or fat number is invalid"
+ "ตัวเลขโปรตีน คาร์บ ไขมันไม่ถูกต้อง": "Protein, carb or fat number is invalid",
+ "เพิ่มมื้อ": "Add a meal",
+ "เช่น ของว่างบ่าย, หลังเทรน": "e.g. afternoon snack, post-workout",
+ "ของว่างเช้า": "Morning snack",
+ "ของว่างบ่าย": "Afternoon snack",
+ "ก่อนเทรน": "Pre-workout",
+ "หลังเทรน": "Post-workout",
+ "มื้อดึก": "Late-night meal",
+ "หรือตั้งชื่อเอง": "Or name it yourself",
+ "มีมื้อนี้แล้ว · จะเพิ่มอาหารเข้ามื้อเดิม": "This meal exists \u00b7 food goes into it",
+ "ลบมื้อ": "Delete meal"
 };

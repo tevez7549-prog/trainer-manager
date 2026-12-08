@@ -48,6 +48,8 @@ export default function FoodPage() {
   const [setting, setSetting] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ t: string; ok: boolean } | null>(null);
+  const [extra, setExtra] = useState<string[]>([]);       // meals added on screen, saved when the first food goes in
+  const [naming, setNaming] = useState(false);
 
   const load = useCallback(async () => {
     if (!profile) return;
@@ -62,6 +64,24 @@ export default function FoodPage() {
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const done = (t: string, ok = true) => { setMsg({ t, ok }); load(); };
+  useEffect(() => { setExtra([]); setNaming(false); }, [day]);
+  // the four usual meals, then any extra ones saved that day, then ones just added on screen
+  const slots = [...MEAL_NAMES, ...meals.filter(m => !MEAL_NAMES.includes(m.name)).map(m => m.name),
+    ...extra.filter(n => !MEAL_NAMES.includes(n) && !meals.some(m => m.name === n))];
+  function addSlot(n: string) {
+    const name = n.trim();
+    if (!name) return;
+    if (!slots.includes(name)) setExtra(x => [...x, name]);
+    setNaming(false); setSheet({ mode: 'search', meal: name, at: 'slot' });
+  }
+  async function dropSlot(name: string) {
+    const m = meals.find(x => x.name === name);
+    setExtra(x => x.filter(n => n !== name));
+    if (sheet?.meal === name) setSheet(null);
+    if (!m) return;
+    const { error } = await supabase.from('meals').delete().eq('id', m.id);
+    if (error) done(thError(error), false); else done(`ลบ${name}แล้ว`);
+  }
   async function del(i: MealItem) {
     const { error } = await supabase.from('meal_items').delete().eq('id', i.id);
     if (error) done(thError(error), false); else done(`ลบ ${i.name} แล้ว`);
@@ -99,8 +119,9 @@ export default function FoodPage() {
 
       <Label>{today ? 'มื้อวันนี้' : `มื้อวันที่ ${thDate(day)}`}</Label>
       <Card style={{ gap: 0, paddingVertical: 4 }}>
-        {MEAL_NAMES.map(name => {
+        {slots.map(name => {
           const m = meals.find(x => x.name === name);
+          const custom = !MEAL_NAMES.includes(name);
           const items = m?.items ?? [];
           const t = totals(items), cs = comments.filter(c => c.meal_id === m?.id), on = !!m && open === m.id;
           const adding = sheet?.at === 'slot' && sheet.meal === name;
@@ -109,7 +130,7 @@ export default function FoodPage() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 68, paddingVertical: 8 }}>
                 <Pressable accessibilityRole="button" disabled={!items.length} onPress={() => setOpen(on ? null : m!.id)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minWidth: 0 }}>
                   <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: items.length ? C.accentSoft : C.surface2, alignItems: 'center', justifyContent: 'center' }}>
-                    {getLang() === 'en' ? <Icon name={MEAL_IC[name] ?? 'utensils'} size={20} color={items.length ? C.accent : C.muted} />
+                    {getLang() === 'en' || custom ? <Icon name={MEAL_IC[name] ?? 'utensils'} size={20} color={items.length ? C.accent : C.muted} />
                       : <Txt bold size={13} style={{ color: items.length ? C.accent : C.muted }}>{SHORT[name] ?? name}</Txt>}
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
@@ -119,6 +140,7 @@ export default function FoodPage() {
                     </> : <Txt muted>{name}</Txt>}
                   </View>
                 </Pressable>
+                {custom && !items.length ? <ConfirmBtn label="ลบ" confirmLabel="ลบมื้อ" onConfirm={() => dropSlot(name)} /> : null}
                 <Pressable accessibilityRole="button" accessibilityLabel={`เพิ่มอาหาร${name}`} onPress={() => setSheet(adding ? null : { mode: 'search', meal: name, at: 'slot' })}
                   style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: adding ? C.accentSoft : C.surface2, opacity: pressed ? 0.7 : 1 })}>
                   <Icon name={adding ? 'x' : 'plus'} size={20} color={C.accent} />
@@ -127,6 +149,7 @@ export default function FoodPage() {
               {adding ? <View style={{ paddingBottom: 12 }}><AddSheet bare mode={sheet!.mode} meal={name} day={day} onDone={(tt) => { setSheet(null); if (tt) done(tt); }} /></View> : null}
               {on ? <View style={{ paddingBottom: 10, gap: 6 }}>
                 {items.map(i => <ItemRow key={i.id} i={i} onDelete={() => del(i)} onEdit={e => edit(i, e)} />)}
+                {custom ? <ConfirmBtn label={`ลบ${name}ทั้งมื้อ`} confirmLabel={`ยืนยันลบ ${items.length} รายการ`} onConfirm={() => dropSlot(name)} /> : null}
                 {cs.map(c => (
                   <View key={c.id} style={{ flexDirection: 'row', gap: 8, padding: 10, borderRadius: R.field, backgroundColor: C.infoBg }}>
                     <Icon name="message" size={18} color={C.infoFg} />
@@ -137,6 +160,14 @@ export default function FoodPage() {
             </View>
           );
         })}
+        {naming ? <AddMealName taken={slots} onAdd={addSlot} onCancel={() => setNaming(false)} />
+          : <Pressable accessibilityRole="button" onPress={() => setNaming(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 }}>
+            <View style={{ width: 44, height: 44, borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="plus" size={20} color={C.accent} />
+            </View>
+            <Txt bold style={{ color: C.accent }}>เพิ่มมื้อ</Txt>
+            <Txt muted size={13} style={{ flex: 1 }} numberOfLines={1}>เช่น ของว่างบ่าย, หลังเทรน</Txt>
+          </Pressable>}
       </Card>
       <Label>เพิ่มเร็ว</Label>
       <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -789,5 +820,31 @@ function TargetForm({ current, onDone }: { current?: Target | null; onDone: (msg
       </View>
       <Btn kind="ghost" label="ยกเลิก" onPress={() => onDone()} />
     </Card>
+  );
+}
+
+const MEAL_IDEAS = ['ของว่างเช้า', 'ของว่างบ่าย', 'ก่อนเทรน', 'หลังเทรน', 'มื้อดึก'];
+/** Name a new meal for the day: a quick pick or your own words */
+function AddMealName({ taken, onAdd, onCancel }: { taken: string[]; onAdd: (n: string) => void; onCancel: () => void }) {
+  const [v, setV] = useState('');
+  const ideas = MEAL_IDEAS.filter(n => !taken.includes(n));
+  return (
+    <View style={{ gap: 10, paddingVertical: 12 }}>
+      <Txt bold>เพิ่มมื้อ</Txt>
+      {ideas.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {ideas.map(n => (
+          <Pressable key={n} accessibilityRole="button" onPress={() => onAdd(n)}
+            style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: R.pill, borderWidth: 1, borderColor: C.line, backgroundColor: C.surface2 }}>
+            <Txt size={14}>{n}</Txt>
+          </Pressable>
+        ))}
+      </View> : null}
+      <Field label="หรือตั้งชื่อเอง" value={v} onChangeText={setV} maxLength={30} placeholder="เช่น ของว่าง 2" onSubmitEditing={() => onAdd(v)} returnKeyType="done"
+        error={v.trim() && taken.includes(v.trim()) ? 'มีมื้อนี้แล้ว · จะเพิ่มอาหารเข้ามื้อเดิม' : undefined} />
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <View style={{ flex: 1 }}><Btn kind="ghost" label="ยกเลิก" onPress={onCancel} /></View>
+        <View style={{ flex: 1 }}><Btn label="เพิ่ม" onPress={() => onAdd(v)} disabled={!v.trim()} /></View>
+      </View>
+    </View>
   );
 }
