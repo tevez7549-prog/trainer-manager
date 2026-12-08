@@ -1690,5 +1690,7 @@ export const EN: Record<string, string> = {
  "ใส่ชื่ออาหาร": "Enter a food name",
  "ใส่หน่วย เช่น ฟอง แผ่น สกู๊ป": "Enter a unit, e.g. egg, slice, scoop",
  "ใส่ปริมาณที่ค่าเหล่านี้อ้างอิง": "Enter the amount these values are for",
- "ตัวเลขไม่ถูกต้อง": "Invalid number"
+ "ตัวเลขไม่ถูกต้อง": "Invalid number",
+ "เลือกจากอัลบั้ม": "From album",
+ "เปิดรูปนี้ไม่ได้ ลองเลือกรูปอื่น": "Couldn't open this photo \u00b7 try another"
 };

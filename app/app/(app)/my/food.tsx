@@ -547,10 +547,11 @@ type AiItem = { name: string; amount: number; unit: string; grams: number | null
  * Open the camera / photo picker. The input is put in the page while it is open: on iPhone Safari a detached
  * input sometimes never reports the chosen photo, which is why it needed a second tap.
  */
-function choosePhoto(): Promise<File | null> {
+function choosePhoto(camera: boolean): Promise<File | null> {
   return new Promise(res => {
     const input = document.createElement('input');
-    input.type = 'file'; input.accept = 'image/*'; (input as any).capture = 'environment';
+    input.type = 'file'; input.accept = 'image/*';
+    if (camera) (input as any).capture = 'environment';   // without it iPhone opens the photo library
     input.style.cssText = 'position:fixed;left:-9999px;opacity:0';
     document.body.appendChild(input);
     let done = false;
@@ -605,22 +606,25 @@ function AiText({ onSave, busy, photo }: { onSave: (i: NewItem) => void; busy: b
     }
     setItems((data?.items as AiItem[]) ?? []); setNote(data?.note ?? null);
   }
+  async function pick(camera: boolean) {
+    if (Platform.OS !== 'web') { setErr('ถ่ายรูปได้บนเว็บก่อน แอปมือถือกำลังทำ'); return; }
+    const file = await choosePhoto(camera);
+    if (!file) return;
+    setErr(''); setItems(null); setAsking(true);
+    setPic({ b64: '', preview: URL.createObjectURL(file) });          // show the photo right away
+    try { const p = await shrinkPhoto(file); setPic(p); ask(p); }
+    catch { setAsking(false); setErr('เปิดรูปนี้ไม่ได้ ลองเลือกรูปอื่น'); }
+  }
   const toItem = (i: AiItem): NewItem => ({ name: `${i.name}${i.amount ? ` ${fmt1(i.amount)} ${i.unit}` : ''}`, grams: i.grams, kcal: i.kcal,
     protein_g: i.protein_g, carb_g: i.carb_g, fat_g: i.fat_g, from_ai: true, food_id: null });
   return <>
     {err ? <Notice text={err} /> : null}
     {photo ? <>
       {pic ? <Image source={{ uri: pic.preview }} accessibilityLabel="รูปอาหารที่เลือก" style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: R.field, backgroundColor: C.surface2 }} resizeMode="cover" /> : null}
-      <Btn kind={pic ? 'ghost' : 'primary'} icon="camera" label={pic ? 'ถ่ายใหม่' : 'ถ่ายรูป / เลือกรูปอาหาร'}
-        onPress={async () => {
-          if (Platform.OS !== 'web') { setErr('ถ่ายรูปได้บนเว็บก่อน แอปมือถือกำลังทำ'); return; }
-          const file = await choosePhoto();
-          if (!file) return;
-          setErr(''); setItems(null); setAsking(true);
-          setPic({ b64: '', preview: URL.createObjectURL(file) });          // show the photo right away
-          try { const p = await shrinkPhoto(file); setPic(p); ask(p); }
-          catch { setAsking(false); setErr('เปิดรูปนี้ไม่ได้ ลองถ่ายใหม่'); }
-        }} />
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <Btn kind={pic ? 'ghost' : 'primary'} icon="camera" label={pic ? 'ถ่ายใหม่' : 'ถ่ายรูป'} onPress={() => pick(true)} style={{ flex: 1 }} />
+        <Btn kind="ghost" icon="image" label="เลือกจากอัลบั้ม" onPress={() => pick(false)} style={{ flex: 1 }} />
+      </View>
       <Field label="บอก AI เพิ่ม (ไม่บังคับ)" value={q} onChangeText={setQ} placeholder="เช่น กินไปครึ่งจาน, ไม่ใส่ไข่" />
       {pic?.b64 || asking ? <Btn icon="sparkles" label={asking ? 'AI กำลังดูรูป… (ราว 5 วินาที)' : 'ให้ AI ดูรูปอีกครั้ง'} onPress={() => ask()} loading={asking} /> : null}
     </> : <>
