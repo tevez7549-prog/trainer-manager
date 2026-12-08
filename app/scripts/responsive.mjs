@@ -68,6 +68,15 @@ async function mock(page) {
     if (p === '/rest/v1/profiles') return json(one ? profile : [profile]);
     if (p === '/rest/v1/consents') return json(one ? { id: 'c1' } : [{ id: 'c1' }]);
     if (p === '/rest/v1/exercises') return json(one ? exercises[0] : exercises);
+    if (p === '/rest/v1/cardio_rounds') return json([
+      { id: 'r2', goal_min: 150, started_at: '2026-01-05T01:00:00Z', ended_at: null },
+      { id: 'r1', goal_min: 150, started_at: '2025-12-29T01:00:00Z', ended_at: '2026-01-05T01:00:00Z' },
+    ]);
+    if (p === '/rest/v1/cardio_logs') return json([
+      { id: 'l1', round_id: 'r2', done_on: '2026-01-07', activity: 'เดินชัน', minutes: 40 },
+      { id: 'l2', round_id: 'r2', done_on: '2026-01-06', activity: 'ปั่นจักรยาน', minutes: 30 },
+      { id: 'l3', round_id: 'r1', done_on: '2026-01-02', activity: 'วิ่ง', minutes: 160 },
+    ]);
     if (p === '/rest/v1/food_staples') return json([
       { id: 's1', name: 'ข้าวสวย', unit: 'g', per_qty: 100, kcal: 130, protein_g: 2.7, carb_g: 28.2, fat_g: 0.3, cat: null, position: 1 },
       { id: 's2', name: 'ขนมปังโฮลวีท', unit: 'แผ่น', per_qty: 1, kcal: 80, protein_g: 3.5, carb_g: 14, fat_g: 1, cat: null, position: 2 },

@@ -11,6 +11,7 @@ import { Btn, Card, Chips, ConfirmBtn, DateField, Field, H, Header, Label, Notic
 import { MiniChart } from '../../../src/ui/Macro';
 import { TabBar } from '../../../src/ui/TabBar';
 import { InBodyCard } from '../../../src/ui/InBodyCard';
+import { CardioCard } from '../../../src/ui/CardioCard';
 import { C, R } from '../../../src/lib/theme';
 
 type Key = 'weight_kg' | 'waist_cm' | 'hip_cm' | 'arm_cm' | 'thigh_cm';
@@ -58,12 +59,14 @@ export default function BodyPage() {
 
   return (
     <Screen footer={<TabBar tabs={memberTabs} active={memberTabs.some(t => t.k === 'body') ? 'body' : 'me'} />}>
-      {memberTabs.some(t => t.k === 'body') ? <Header title="ติดตามผล" sub="น้ำหนัก สัดส่วน InBody และรูปความคืบหน้า" />
+      {memberTabs.some(t => t.k === 'body') ? <Header title="ติดตามผล" sub="น้ำหนัก คาร์ดิโอ สัดส่วน InBody และรูปความคืบหน้า" />
         : <Header title="ร่างกาย" back={() => router.replace('/me?from=member' as any)} />}
       {msg ? <Notice text={msg.t} kind={msg.ok ? 'ok' : 'bad'} /> : null}
 
       {adding ? <AddBody last={rows?.[0] ?? null} onDone={(t) => { setAdding(false); if (t) done(t); }} />
         : <Btn icon="plus" label="บันทึกวันนี้" onPress={() => setAdding(true)} />}
+
+      {profile ? <CardioCard userId={profile.id} /> : null}
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {KEYS.map(k => {
