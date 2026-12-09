@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Image, Platform, Pressable, View } from 'react-native';
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { supabase, thError } from '../../../src/lib/supabase';
 import { useAuth } from '../../../src/lib/auth';
 import { addDays, thDate, todayISO } from '../../../src/lib/gym';
@@ -114,6 +114,17 @@ export default function FoodPage() {
           {target && target.set_by && target.set_by !== profile?.id ? <Txt muted size={13}>เป้านี้ตั้งโดยเทรนเนอร์</Txt> : null}
         </Card>
       </Pressable>
+      {meals.some(m => m.items.length) ? (
+        <Pressable accessibilityRole="button" onPress={() => router.push(`/my/nutrients?day=${day}` as any)}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 16, borderRadius: R.card, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line }}>
+          <Icon name="list" size={18} color={C.accent} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Txt bold>ได้สารอาหารจากอะไร</Txt>
+            <Txt muted size={13}>คาร์บ โปรตีน ไขมัน แยกตามอาหาร</Txt>
+          </View>
+          <Icon name="chevron-right" size={18} color={C.muted} />
+        </Pressable>
+      ) : null}
       {setting ? <TargetForm current={target ?? null} onDone={(t) => { setSetting(false); if (t) done(t); }} /> : null}
       {today && profile && target !== undefined ? <Quota userId={profile.id} eaten={totals(meals.flatMap(m => m.items))} target={target} /> : null}
 

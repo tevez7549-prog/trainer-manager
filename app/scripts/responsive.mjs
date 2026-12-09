@@ -108,7 +108,7 @@ async function mock(page) {
 
 const ROUTES = [
   ['login', '/login', false], ['signup', '/signup', false],
-  ['home', '/?me=1', true], ['train', '/my/train', true], ['train-log', '/my/train#log', true], ['random', '/my/train#random', true], ['food', '/my/food', true], ['food-history', '/my/food#history', true], ['body', '/my/body', true], ['gym-overview', '/gym/g1', true], ['gym-classes', '/gym/g1/classes', true], ['gym-new', '/gym/new', true],
+  ['home', '/?me=1', true], ['train', '/my/train', true], ['train-log', '/my/train#log', true], ['random', '/my/train#random', true], ['food', '/my/food', true], ['food-history', '/my/food#history', true], ['nutrients', '/my/nutrients', true], ['body', '/my/body', true], ['gym-overview', '/gym/g1', true], ['gym-classes', '/gym/g1/classes', true], ['gym-new', '/gym/new', true],
   ['groups', '/groups', true], ['group-new', '/groups/new', true], ['group-food', '/groups/gr1#food', true], ['me', '/me', true], ['care-add', '/trainer/add', true],
 ];
 
