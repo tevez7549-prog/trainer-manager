@@ -9,6 +9,7 @@ import { Icon } from './Icon';
 type Cat = 'carb' | 'protein' | 'fat';
 export type Staple = { id: string; name: string; unit: string; per_qty: number; kcal: number; protein_g: number; carb_g: number; fat_g: number; cat: Cat | null; position: number };
 
+const SHOW = 5;   // foods per group before "see more"; the most eaten first
 const CATS: { k: Cat; t: string; field: 'carb_g' | 'protein_g' | 'fat_g'; tot: keyof Totals; tgt: 'carb_g' | 'protein_g' | 'fat_g'; color: () => string }[] = [
   { k: 'carb', t: 'คาร์บ', field: 'carb_g', tot: 'c', tgt: 'carb_g', color: () => C.carb },
   { k: 'protein', t: 'โปรตีน', field: 'protein_g', tot: 'p', tgt: 'protein_g', color: () => C.protein },
@@ -35,12 +36,23 @@ export function amountFor(s: Staple, field: 'carb_g' | 'protein_g' | 'fat_g', ne
 export function Quota({ userId, eaten, target }: { userId: string; eaten: Totals; target: Target | null }) {
   const [list, setList] = useState<Staple[] | null>(null);
   const [editing, setEditing] = useState(false);
+  const [freq, setFreq] = useState<Record<string, number>>({});
+  const [more, setMore] = useState<Record<string, boolean>>({});
 
   const load = useCallback(async () => {
     const { data } = await supabase.from('food_staples').select('*').eq('user_id', userId).order('position').order('created_at');
     setList(((data as any[]) ?? []).map(r => ({ ...r, per_qty: Number(r.per_qty), kcal: Number(r.kcal), protein_g: Number(r.protein_g), carb_g: Number(r.carb_g), fat_g: Number(r.fat_g) })));
   }, [userId]);
   useEffect(() => { load(); }, [load]);
+  // how often each food was eaten in the last 60 days, so the usual ones come first
+  useEffect(() => {
+    const since = new Date(Date.now() - 60 * 864e5).toISOString();
+    supabase.from('meal_items').select('name').eq('user_id', userId).gte('created_at', since).limit(3000).then(({ data }) => {
+      const f: Record<string, number> = {};
+      ((data as { name: string }[]) ?? []).forEach(r => { f[r.name] = (f[r.name] ?? 0) + 1; });
+      setFreq(f);
+    });
+  }, [userId]);
   if (!list) return null;
 
   const head = (
@@ -54,7 +66,7 @@ export function Quota({ userId, eaten, target }: { userId: string; eaten: Totals
     </View>
   );
 
-  if (editing) return <Card>{head}<StapleEditor list={list} reload={load} /></Card>;
+  if (editing) return <Card>{head}<StapleEditor userId={userId} list={list} reload={load} /></Card>;
 
   const rows = CATS.filter(c => target?.[c.tgt] != null);
   return (
@@ -64,7 +76,8 @@ export function Quota({ userId, eaten, target }: { userId: string; eaten: Totals
       {target && !rows.length ? <Txt muted>เป้าตอนนี้มีแต่แคลอรี · ตั้งเป้าแบบแยกโปรตีน คาร์บ ไขมัน เพื่อดูโควตา</Txt> : null}
       {rows.map(c => {
         const left = Number(target![c.tgt]) - eaten[c.tot];
-        const foods = list.filter(s => catOf(s) === c.k);
+        const all = list.filter(s => catOf(s) === c.k).sort((a, b) => (freq[b.name] ?? 0) - (freq[a.name] ?? 0) || a.position - b.position);
+        const foods = more[c.k] ? all : all.slice(0, SHOW);
         return (
           <View key={c.k} style={{ gap: 6, paddingTop: 10, borderTopWidth: 1, borderTopColor: C.line }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -86,6 +99,11 @@ export function Quota({ userId, eaten, target }: { userId: string; eaten: Totals
                     </View>
                   ) : null;
                 })}
+                {all.length > SHOW ? (
+                  <Pressable accessibilityRole="button" onPress={() => setMore({ ...more, [c.k]: !more[c.k] })} hitSlop={6}>
+                    <Txt bold size={13.5} style={{ color: C.accent }}>{more[c.k] ? 'ย่อ' : `ดูอีก ${all.length - SHOW} อย่าง`}</Txt>
+                  </Pressable>
+                ) : null}
               </View>
             ) : <Txt muted size={13.5} style={{ paddingLeft: 18 }}>ยังไม่มีอาหารหมวด{c.t}ในรายการ · กด "แก้รายการ" เพื่อเพิ่ม</Txt>) : null}
           </View>
@@ -98,13 +116,15 @@ export function Quota({ userId, eaten, target }: { userId: string; eaten: Totals
 
 const num = (v: string) => { const n = Number(String(v).replace(',', '.')); return Number.isFinite(n) && n >= 0 ? n : NaN; };
 
-function StapleEditor({ list, reload }: { list: Staple[]; reload: () => void }) {
+function StapleEditor({ userId, list, reload }: { userId: string; list: Staple[]; reload: () => void }) {
   const [form, setForm] = useState<Staple | 'new' | null>(null);
+  const [picking, setPicking] = useState(false);
   const [msg, setMsg] = useState<{ t: string; ok: boolean } | null>(null);
   async function del(s: Staple) {
     const { error } = await supabase.from('food_staples').delete().eq('id', s.id);
     setMsg(error ? { t: thError(error), ok: false } : { t: `ลบ ${s.name} แล้ว`, ok: true }); reload();
   }
+  if (picking) return <FavPicker userId={userId} list={list} onDone={(n) => { setPicking(false); if (n) setMsg({ t: `เพิ่มจากเมนูโปรด ${n} อย่าง`, ok: true }); reload(); }} />;
   if (form) return <StapleForm s={form === 'new' ? null : form} nextPos={(list[list.length - 1]?.position ?? 0) + 1}
     onDone={(t) => { setForm(null); if (t) { setMsg({ t, ok: true }); reload(); } }} />;
   return <>
@@ -128,7 +148,8 @@ function StapleEditor({ list, reload }: { list: Staple[]; reload: () => void }) 
         </View>
       );
     })}
-    <Btn kind="ghost" icon="plus" label="เพิ่มอาหาร" onPress={() => setForm('new')} />
+    <Btn icon="star" label="เลือกจากเมนูโปรด" onPress={() => { setMsg(null); setPicking(true); }} />
+    <Btn kind="ghost" icon="plus" label="เพิ่มเอง (กรอกค่าเอง)" onPress={() => setForm('new')} />
   </>;
 }
 
@@ -188,6 +209,69 @@ function StapleForm({ s, nextPos, onDone }: { s: Staple | null; nextPos: number;
     <View style={{ flexDirection: 'row', gap: 10 }}>
       <Btn kind="ghost" label="ยกเลิก" onPress={() => onDone(null)} style={{ flex: 1 }} />
       <Btn label="บันทึก" onPress={save} loading={busy} style={{ flex: 1 }} />
+    </View>
+  </>;
+}
+
+type Fav = { id: string; name_th: string; serving_g: number; unit: string | null; kcal: number; protein_g: number; carb_g: number; fat_g: number };
+/** A favourite food as a regular food: weight foods count in grams, the rest in their own portion */
+function fromFav(f: Fav) {
+  const g = Number(f.serving_g) > 0;
+  return { name: f.name_th.slice(0, 80), unit: g ? 'g' : (f.unit || 'ที่').slice(0, 20), per_qty: g ? Number(f.serving_g) : 1,
+    kcal: Number(f.kcal), protein_g: Number(f.protein_g), carb_g: Number(f.carb_g), fat_g: Number(f.fat_g) };
+}
+
+/** Tick favourites to put them in the list; ones already there are marked */
+function FavPicker({ userId, list, onDone }: { userId: string; list: Staple[]; onDone: (added: number) => void }) {
+  const [favs, setFavs] = useState<Fav[] | null>(null);
+  const [pick, setPick] = useState<Set<string>>(new Set());
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    (async () => {
+      const { data: ids } = await supabase.from('food_favorites').select('food_id').eq('user_id', userId);
+      const fid = ((ids as any[]) ?? []).map(x => x.food_id);
+      if (!fid.length) { setFavs([]); return; }
+      const { data } = await supabase.from('foods').select('id, name_th, serving_g, unit, kcal, protein_g, carb_g, fat_g').in('id', fid).order('name_th');
+      setFavs((data as Fav[]) ?? []);
+    })();
+  }, [userId]);
+  const have = new Set(list.map(s => s.name));
+  async function add() {
+    const rows = (favs ?? []).filter(f => pick.has(f.id)).map((f, i) => ({ ...fromFav(f), position: (list[list.length - 1]?.position ?? 0) + 1 + i }));
+    if (!rows.length) return onDone(0);
+    setBusy(true);
+    const { error } = await supabase.from('food_staples').insert(rows);
+    setBusy(false);
+    if (error) return setErr(thError(error));
+    onDone(rows.length);
+  }
+  return <>
+    <Txt bold>เลือกจากเมนูโปรด</Txt>
+    {err ? <Notice text={err} kind="bad" /> : null}
+    {favs === null ? <Txt muted>กำลังโหลด…</Txt> : !favs.length ? <Txt muted>ยังไม่มีเมนูโปรด · ตอนค้นหาอาหาร แตะรูปดาวเพื่อเก็บเป็นเมนูโปรด</Txt> : (
+      <View style={{ gap: 0 }}>
+        {favs.map(f => {
+          const inList = have.has(f.name_th), on = pick.has(f.id), x = fromFav(f), cat = catOf({ ...x, id: f.id, cat: null, position: 0 });
+          return (
+            <Pressable key={f.id} accessibilityRole="checkbox" accessibilityState={{ checked: on, disabled: inList }} disabled={inList}
+              onPress={() => { const n = new Set(pick); on ? n.delete(f.id) : n.add(f.id); setPick(n); }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: C.line, opacity: inList ? 0.5 : 1 }}>
+              <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: on || inList ? C.accent : C.line, backgroundColor: on ? C.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                {on || inList ? <Icon name="check" size={14} color={on ? C.bg : C.accent} /> : null}
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Txt bold size={14.5} numberOfLines={1}>{f.name_th}</Txt>
+                <Txt muted size={12.5}>{`${inList ? 'อยู่ในรายการแล้ว · ' : ''}${CATS.find(c => c.k === cat)!.t} · ต่อ ${fmt1(x.per_qty)} ${x.unit} · ${Math.round(x.kcal)} kcal · P ${fmt1(x.protein_g)} C ${fmt1(x.carb_g)} F ${fmt1(x.fat_g)}`}</Txt>
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+    )}
+    <View style={{ flexDirection: 'row', gap: 10 }}>
+      <View style={{ flex: 1 }}><Btn kind="ghost" label="ยกเลิก" onPress={() => onDone(0)} /></View>
+      <View style={{ flex: 1 }}><Btn label={pick.size ? `เพิ่ม ${pick.size} อย่าง` : 'เพิ่ม'} onPress={add} loading={busy} disabled={!pick.size} /></View>
     </View>
   </>;
 }
