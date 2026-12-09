@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Platform, View } from 'react-native';
-import { Link } from 'expo-router';
+import { Link, Redirect } from 'expo-router';
+import { OPEN_SIGNUP } from '../../src/lib/flags';
 import { supabase, thError } from '../../src/lib/supabase';
 import { Btn, Card, Field, H, Notice, Screen, Txt } from '../../src/ui';
 import { PhoneField } from '../../src/ui/PhoneField';
@@ -8,6 +9,11 @@ import { DEFAULT_COUNTRY, phoneError, toE164, type Country } from '../../src/lib
 
 
 export default function Signup() {
+  if (!OPEN_SIGNUP) return <Redirect href="/login" />;   // invite-only: accounts are made by the admin
+  return <SignupForm />;
+}
+
+function SignupForm() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');

@@ -1732,5 +1732,6 @@ export const EN: Record<string, string> = {
  "หรือตั้งชื่อเอง": "Or name it yourself",
  "มีมื้อนี้แล้ว · จะเพิ่มอาหารเข้ามื้อเดิม": "This meal exists \u00b7 food goes into it",
  "ลบมื้อ": "Delete meal",
- "เพิ่มลงมื้อ": "Add to meal"
+ "เพิ่มลงมื้อ": "Add to meal",
+ "ใช้อีเมลและรหัสผ่านที่ได้รับจากผู้ดูแล": "Use the email and password you were given"
 };

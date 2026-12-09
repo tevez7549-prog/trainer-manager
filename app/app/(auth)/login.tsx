@@ -1,3 +1,4 @@
+import { OPEN_SIGNUP } from '../../src/lib/flags';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
@@ -23,7 +24,7 @@ export default function Login() {
   const [pw, setPw] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState<'' | 'email' | 'google' | 'line'>('');
-  const [showEmail, setShowEmail] = useState(false);
+  const [showEmail, setShowEmail] = useState(!OPEN_SIGNUP);
   // Phone browsers (Safari, Chrome) can be stopped by LINE's own security check; inside the LINE app login always works
   const lineHint = Platform.OS === 'web' && typeof navigator !== 'undefined'
     && /iPhone|iPad|Android/i.test(navigator.userAgent) && !/ Line\//i.test(navigator.userAgent);
@@ -68,8 +69,9 @@ export default function Login() {
 
       <Card>
         <H size={22}>เข้าสู่ระบบ</H>
-        <Txt muted size={13.5}>ครั้งแรกกดแล้วสมัครให้อัตโนมัติ</Txt>
+        <Txt muted size={13.5}>{OPEN_SIGNUP ? 'ครั้งแรกกดแล้วสมัครให้อัตโนมัติ' : 'ใช้อีเมลและรหัสผ่านที่ได้รับจากผู้ดูแล'}</Txt>
         {err ? <Notice text={err} /> : null}
+        {OPEN_SIGNUP ? <>
         <ProviderBtn label="ดำเนินการต่อด้วย LINE" bg={LINE_GREEN} fg={LINE_INK} onPress={() => oauth('line')} busy={busy === 'line'} />
         {lineHint ? <Txt muted size={13} style={{ marginTop: -4 }}>ถ้าล็อกอิน LINE ไม่ผ่าน ในหน้า LINE ให้เลือก เข้าสู่ระบบด้วยแอป LINE หรือสแกน QR (ไม่ต้องพิมพ์รหัส LINE) หรือเปิดลิงก์นี้จากในแอป LINE · ใช้ Google หรืออีเมลแทนก็ได้</Txt> : null}
         <ProviderBtn label="ดำเนินการต่อด้วย Google" bg={C.surface} fg={C.fg} border={C.line} onPress={() => oauth('google')} busy={busy === 'google'} />
@@ -77,6 +79,7 @@ export default function Login() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 2 }}>
           <View style={{ flex: 1, height: 1, backgroundColor: C.line }} /><Txt muted size={12.5}>หรือ</Txt><View style={{ flex: 1, height: 1, backgroundColor: C.line }} />
         </View>
+        </> : null}
 
         {!showEmail ? (
           <Btn kind="ghost" icon="mail" label="ใช้อีเมลและรหัสผ่าน" onPress={() => setShowEmail(true)} />
@@ -87,7 +90,7 @@ export default function Login() {
             <Btn label="เข้าสู่ระบบ" onPress={go} loading={busy === 'email'} />
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <Link href="/forgot"><Txt muted size={13.5}>ลืมรหัสผ่าน</Txt></Link>
-              <Link href="/signup"><Txt size={13.5} style={{ color: C.accent }} bold>สมัครด้วยอีเมล</Txt></Link>
+              {OPEN_SIGNUP ? <Link href="/signup"><Txt size={13.5} style={{ color: C.accent }} bold>สมัครด้วยอีเมล</Txt></Link> : null}
             </View>
           </View>
         )}
