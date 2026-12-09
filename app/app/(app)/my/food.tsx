@@ -373,7 +373,7 @@ function Portion({ f, onAdd, onBack, busy }: { f: Food; onAdd: (i: NewItem) => v
 }
 
 const ROW_H = 64;   // one result row; the list box shows 5, the rest scroll inside it
-function FoodList({ foods, onPick, fav }: { foods: Food[]; onPick: (f: Food) => void; fav: ReturnType<typeof useFavIds> }) {
+function FoodList({ foods, onPick, fav, onEdit }: { foods: Food[]; onPick: (f: Food) => void; fav: ReturnType<typeof useFavIds>; onEdit?: (f: Food) => void }) {
   return (
     <ScrollBox maxHeight={ROW_H * 5}>
       {foods.map(f => (
@@ -384,6 +384,10 @@ function FoodList({ foods, onPick, fav }: { foods: Food[]; onPick: (f: Food) => 
               <Txt muted size={12.5} numberOfLines={1}>{Math.round(f.kcal)} kcal / {f.serving_g > 0 ? `${fmt1(f.serving_g)} ก.` : `1 ${f.unit || 'ที่'}`}{f.category ? ` · ${f.category}` : ''}</Txt>
             </View>
           </Pressable>
+          {onEdit ? <Pressable accessibilityRole="button" accessibilityLabel={`แก้ ${f.name_th}`} onPress={() => onEdit(f)}
+            style={{ width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="pencil" size={18} color={C.muted} />
+          </Pressable> : null}
           <Pressable accessibilityRole="button" accessibilityLabel={fav.ids.has(f.id) ? `เอา ${f.name_th} ออกจากเมนูโปรด` : `เพิ่ม ${f.name_th} เป็นเมนูโปรด`}
             onPress={() => fav.toggle(f.id)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="star" size={20} color={fav.ids.has(f.id) ? C.cautionFg : C.muted} />
@@ -421,6 +425,8 @@ function Favorites({ onPick, busy, onMaking }: { onPick: (i: NewItem) => void; b
   const setMaking = (on: boolean) => { setMaking_(on); onMaking?.(on); };
   useEffect(() => () => onMaking?.(false), []);   // leaving this tab brings the meal picker back
   const [made, setMade] = useState('');
+  const [editing, setEditing] = useState<Food | null>(null);
+  if (editing) return <FavEdit f={editing} onDone={(t) => { setEditing(null); if (t) { setMade(t); fav.reload(); } }} />;
   if (pick) return <Portion f={pick} onAdd={onPick} onBack={() => setPick(null)} busy={busy} />;
   if (making) return <>
     <Txt bold>สร้างเมนูของฉัน</Txt>
@@ -430,9 +436,69 @@ function Favorites({ onPick, busy, onMaking }: { onPick: (i: NewItem) => void; b
   if (list === null) return <Txt muted>กำลังโหลด…</Txt>;
   return <>
     {made ? <Notice text={made} kind="ok" /> : null}
-    {list.length ? <FoodList foods={list} onPick={setPick} fav={fav} />
+    {list.length ? <FoodList foods={list} onPick={setPick} fav={fav} onEdit={f => { setMade(''); setEditing(f); }} />
       : <Txt muted>ยังไม่มีเมนูโปรด · สร้างเมนูที่กินประจำเก็บไว้ได้เลย หรือตอนค้นหาแตะรูปดาวข้างอาหาร</Txt>}
     <Btn kind="ghost" icon="plus" label="สร้างเมนูของฉัน" onPress={() => { setMaking(true); setMade(''); }} />
+  </>;
+}
+
+/**
+ * Edit a favourite. My own menus change in place; a library food is saved as my own copy (the library stays
+ * the same for everyone) and the star moves to the copy.
+ */
+function FavEdit({ f, onDone }: { f: Food; onDone: (msg?: string) => void }) {
+  const { profile } = useAuth();
+  const byWeight = Number(f.serving_g) > 0;
+  const mine = f.created_by === profile?.id;
+  const [name, setName] = useState(f.name_th);
+  const [per, setPer] = useState(byWeight ? String(f.serving_g) : '');
+  const [unit, setUnit] = useState(f.unit || 'ที่');
+  const [p, setP] = useState(String(f.protein_g)); const [c, setC_] = useState(String(f.carb_g)); const [fa, setFa] = useState(String(f.fat_g));
+  const [kcal, setKcal] = useState(String(f.kcal));
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const n = (v: string) => Number(String(v).replace(',', '.'));
+  async function save() {
+    const row: any = { name_th: name.trim(), kcal: Math.round(n(kcal)), protein_g: n(p), carb_g: n(c), fat_g: n(fa) };
+    if (byWeight) row.serving_g = n(per); else row.unit = unit.trim() || 'ที่';
+    if (!row.name_th) return setErr('ใส่ชื่ออาหาร');
+    if (byWeight && !(row.serving_g > 0)) return setErr('ใส่น้ำหนักที่ค่าเหล่านี้อ้างอิง');
+    if ([row.kcal, row.protein_g, row.carb_g, row.fat_g].some(v => !Number.isFinite(v) || v < 0)) return setErr('ตัวเลขไม่ถูกต้อง');
+    setBusy(true); setErr('');
+    if (mine) {
+      const { error } = await supabase.from('foods').update(row).eq('id', f.id);
+      setBusy(false);
+      if (error) return setErr(thError(error));
+      return onDone(`แก้ "${row.name_th}" แล้ว`);
+    }
+    const r = await supabase.from('foods').insert({ serving_g: byWeight ? row.serving_g : 0, unit: byWeight ? f.unit ?? null : row.unit, servings: f.servings ?? null,
+      category: f.category ?? null, ...row, created_by: profile!.id }).select('id').single();
+    if (r.error) { setBusy(false); return setErr(thError(r.error)); }
+    await supabase.from('food_favorites').insert({ user_id: profile!.id, food_id: r.data.id });
+    await supabase.from('food_favorites').delete().eq('user_id', profile!.id).eq('food_id', f.id);
+    setBusy(false);
+    onDone(`บันทึก "${row.name_th}" เป็นเมนูของฉันแล้ว`);
+  }
+  return <>
+    <Txt bold>{`แก้ ${f.name_th}`}</Txt>
+    {!mine ? <Txt muted size={13}>อาหารนี้มาจากคลังกลาง · จะบันทึกเป็นเมนูของคุณเอง แล้วย้ายดาวมาที่เมนูใหม่</Txt> : null}
+    {err ? <Notice text={err} /> : null}
+    <Field label="ชื่ออาหาร" value={name} onChangeText={setName} />
+    {byWeight ? <Field label="ค่าด้านล่างต่อ (กรัม)" value={per} onChangeText={setPer} keyboardType="decimal-pad" />
+      : <Field label="ค่าด้านล่างต่อ 1" value={unit} onChangeText={setUnit} placeholder="จาน / ชิ้น / ฟอง" />}
+    <View style={{ flexDirection: 'row', gap: 10 }}>
+      <View style={{ flex: 1 }}><Field label="โปรตีน g" value={p} onChangeText={setP} keyboardType="decimal-pad" /></View>
+      <View style={{ flex: 1 }}><Field label="คาร์บ g" value={c} onChangeText={setC_} keyboardType="decimal-pad" /></View>
+    </View>
+    <View style={{ flexDirection: 'row', gap: 10 }}>
+      <View style={{ flex: 1 }}><Field label="ไขมัน g" value={fa} onChangeText={setFa} keyboardType="decimal-pad" /></View>
+      <View style={{ flex: 1 }}><Field label="kcal" value={kcal} onChangeText={setKcal} keyboardType="decimal-pad" /></View>
+    </View>
+    <Btn kind="ghost" icon="refresh-cw" label="คำนวณแคลจาก macro" onPress={() => setKcal(String(Math.round(n(p || '0') * 4 + n(c || '0') * 4 + n(fa || '0') * 9)))} />
+    <View style={{ flexDirection: 'row', gap: 10 }}>
+      <View style={{ flex: 1 }}><Btn kind="ghost" label="ยกเลิก" onPress={() => onDone()} /></View>
+      <View style={{ flex: 1 }}><Btn label="บันทึก" onPress={save} loading={busy} /></View>
+    </View>
   </>;
 }
 

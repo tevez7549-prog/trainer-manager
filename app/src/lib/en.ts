@@ -1737,5 +1737,9 @@ export const EN: Record<string, string> = {
  "เลือกจากเมนูโปรด": "Pick from favorites",
  "เพิ่มเอง (กรอกค่าเอง)": "Add manually",
  "ย่อ": "Show less",
- "ยังไม่มีเมนูโปรด · ตอนค้นหาอาหาร แตะรูปดาวเพื่อเก็บเป็นเมนูโปรด": "No favorites yet \u00b7 star foods when searching to save them"
+ "ยังไม่มีเมนูโปรด · ตอนค้นหาอาหาร แตะรูปดาวเพื่อเก็บเป็นเมนูโปรด": "No favorites yet \u00b7 star foods when searching to save them",
+ "อาหารนี้มาจากคลังกลาง · จะบันทึกเป็นเมนูของคุณเอง แล้วย้ายดาวมาที่เมนูใหม่": "This food is from the shared library \u00b7 it will be saved as your own menu and the star moves to it",
+ "ค่าด้านล่างต่อ (กรัม)": "Values below per (g)",
+ "ค่าด้านล่างต่อ 1": "Values below per 1",
+ "ใส่น้ำหนักที่ค่าเหล่านี้อ้างอิง": "Enter the weight these values are for"
 };
