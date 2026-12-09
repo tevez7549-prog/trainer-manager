@@ -27,10 +27,11 @@ export default function Nutrients() {
   const params = useLocalSearchParams<{ day?: string }>();
   const end = params.day || todayISO();
   const [span, setSpan] = useState<'1' | '7' | '30'>('1');
-  const [kind, setKind] = useState<K>('carb_g');
+  const [kind, setKind] = useState<K>('kcal');
   const [rows, setRows] = useState<Row[] | null>(null);
   const [days, setDays] = useState(0);
   const [all, setAll] = useState(false);
+  const [view, setView] = useState<'all' | 'one'>('all');
   const from = addDays(end, 1 - Number(span));
 
   useEffect(() => {
@@ -63,6 +64,8 @@ export default function Nutrients() {
     <Screen>
       <Header title="ได้สารอาหารจากอะไร" sub={range} back={() => router.back()} />
       <Chips options={[{ v: '1', t: end === todayISO() ? 'วันนี้' : 'วันนั้น' }, { v: '7', t: '7 วัน' }, { v: '30', t: '30 วัน' }]} value={span} onChange={v => setSpan(v as any)} />
+      <Chips options={[{ v: 'all', t: 'ดูรวมหน้าเดียว' }, { v: 'one', t: 'แยกทีละอย่าง' }]} value={view} onChange={v => { setView(v as any); setAll(false); }} />
+      {view === 'all' ? <AllAtOnce rows={rows} days={span === '1' ? 0 : days} sort={kind} setSort={setKind} /> : <>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {KINDS.map(x => {
           const on = x.k === kind;
@@ -121,6 +124,73 @@ export default function Nutrients() {
         </Card>
       )}
       <Txt muted size={12.5}>อาหารชื่อเดียวกันรวมเป็นแถวเดียว · % คือสัดส่วนจาก{K0.t}ทั้งหมดในช่วงที่เลือก</Txt>
+      </>}
     </Screen>
   );
+}
+
+/**
+ * Everything on one page: the four totals on top, then each food with its kcal, carbs, protein and fat and the
+ * share of each total, as one row. Tap a heading to sort by it.
+ */
+function AllAtOnce({ rows, days, sort, setSort }: { rows: Row[] | null; days: number; sort: K; setSort: (k: K) => void }) {
+  const [more, setMore] = useState(false);
+  if (rows === null) return <Card><Txt muted>กำลังโหลด…</Txt></Card>;
+  if (!rows.length) return <Card><Empty ic="utensils" title="ยังไม่มีข้อมูล" text="ช่วงนี้ยังไม่ได้บันทึกอาหาร" /></Card>;
+  const tot = Object.fromEntries(KINDS.map(x => [x.k, rows.reduce((s, r) => s + r[x.k], 0)])) as Record<K, number>;
+  const list = [...rows].sort((a, b) => b[sort] - a[sort]);
+  const shown = more ? list : list.slice(0, 15);
+  const fmt = (k: K, n: number) => (k === 'kcal' ? Math.round(n).toLocaleString('en-US') : fmt1(n));
+  const pct = (k: K, n: number) => { const p = tot[k] ? (n / tot[k]) * 100 : 0; return p > 0 && p < 1 ? '<1%' : `${Math.round(p)}%`; };
+  const ORDER: K[] = ['kcal', 'carb_g', 'protein_g', 'fat_g'];
+  return <>
+    <Card>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {ORDER.map(k => {
+          const x = KINDS.find(y => y.k === k)!, on = sort === k;
+          return (
+            <Pressable key={k} accessibilityRole="button" accessibilityLabel={`เรียงตาม${x.t}`} accessibilityState={{ selected: on }} onPress={() => setSort(k)}
+              style={{ flex: 1, minWidth: 0, alignItems: 'center', gap: 2, paddingVertical: 10, borderRadius: R.field, borderWidth: 1.5, borderColor: on ? x.color() : C.line }}>
+              <Txt size={12.5} muted>{x.t}</Txt>
+              <Txt bold size={17} style={{ color: x.color(), fontVariant: ['tabular-nums'] }}>{fmt(k, tot[k])}</Txt>
+              <Txt size={11.5} muted>{days ? `เฉลี่ย ${fmt(k, tot[k] / days)}/วัน` : x.unit}</Txt>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Txt muted size={12.5}>{`เรียงตาม${KINDS.find(y => y.k === sort)!.t} · แตะหัวข้อด้านบนเพื่อเปลี่ยน`}</Txt>
+    </Card>
+    <Card style={{ gap: 0, paddingVertical: 6 }}>
+      {shown.map(r => (
+        <View key={r.name} style={{ paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.line, gap: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+            <Txt bold size={14.5} style={{ flex: 1 }} numberOfLines={1}>{r.name}</Txt>
+            <Txt muted size={12}>{`${r.times > 1 ? `${r.times} ครั้ง` : ''}${r.grams ? `${r.times > 1 ? ' · ' : ''}${Math.round(r.grams).toLocaleString('en-US')} g` : ''}`}</Txt>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {ORDER.map(k => {
+              const x = KINDS.find(y => y.k === k)!, has = r[k] > 0.05, w = tot[k] ? Math.min(100, (r[k] / tot[k]) * 100) : 0;
+              return (
+                <View key={k} style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                  <Txt size={13} style={{ fontVariant: ['tabular-nums'], color: has ? C.fg : C.muted }} numberOfLines={1}>
+                    {has ? `${fmt(k, r[k])}${k === 'kcal' ? '' : 'g'}` : '–'}
+                  </Txt>
+                  <View style={{ height: 4, borderRadius: R.pill, backgroundColor: C.surface2, overflow: 'hidden' }}>
+                    <View style={{ width: `${w}%`, height: 4, backgroundColor: x.color() }} />
+                  </View>
+                  <Txt bold size={12} style={{ color: has ? x.color() : C.muted, fontVariant: ['tabular-nums'] }}>{has ? pct(k, r[k]) : ''}</Txt>
+                </View>
+              );
+            })}
+          </View>
+        </View>
+      ))}
+      {list.length > 15 ? (
+        <Pressable accessibilityRole="button" onPress={() => setMore(!more)} style={{ paddingVertical: 12 }}>
+          <Txt bold style={{ color: C.accent }}>{more ? 'ย่อ' : `ดูอีก ${list.length - 15} อย่าง`}</Txt>
+        </Pressable>
+      ) : null}
+    </Card>
+    <Txt muted size={12.5}>แต่ละช่อง: ปริมาณ และ % ของทั้งหมดในช่วงที่เลือก (kcal · คาร์บ · โปรตีน · ไขมัน) · อาหารชื่อเดียวกันรวมเป็นแถวเดียว</Txt>
+  </>;
 }

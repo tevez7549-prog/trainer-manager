@@ -1744,5 +1744,8 @@ export const EN: Record<string, string> = {
  "ใส่น้ำหนักที่ค่าเหล่านี้อ้างอิง": "Enter the weight these values are for",
  "ได้สารอาหารจากอะไร": "Where nutrients came from",
  "คาร์บ โปรตีน ไขมัน แยกตามอาหาร": "Carbs, protein, fat by food",
- "วันนั้น": "That day"
+ "วันนั้น": "That day",
+ "ดูรวมหน้าเดียว": "All on one page",
+ "แยกทีละอย่าง": "One at a time",
+ "ช่วงนี้ยังไม่ได้บันทึกอาหาร": "No food logged in this period"
 };
