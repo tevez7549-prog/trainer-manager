@@ -1731,5 +1731,6 @@ export const EN: Record<string, string> = {
  "มื้อดึก": "Late-night meal",
  "หรือตั้งชื่อเอง": "Or name it yourself",
  "มีมื้อนี้แล้ว · จะเพิ่มอาหารเข้ามื้อเดิม": "This meal exists \u00b7 food goes into it",
- "ลบมื้อ": "Delete meal"
+ "ลบมื้อ": "Delete meal",
+ "เพิ่มลงมื้อ": "Add to meal"
 };

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Image, Platform, Pressable, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { supabase, thError } from '../../../src/lib/supabase';
@@ -182,7 +182,7 @@ export default function FoodPage() {
         <Row ic="repeat" title="กินล่าสุด" sub="กดซ้ำได้ ไม่ต้องค้นใหม่" onPress={() => setMode(mode === 'recent' ? null : 'recent')} />
         <Row ic="pencil" title="สร้างเมนูเอง" sub="กรอกโปรตีน คาร์บ ไขมัน แล้วคำนวณแคลให้" onPress={() => setMode(mode === 'custom' ? null : 'custom')} />
       </Card>
-      {sheet?.at === 'top' ? <AddSheet key={sheet.mode} mode={sheet.mode} meal={sheet.meal} day={day} onDone={(t) => { setSheet(null); if (t) done(t); }} /> : null}
+      {sheet?.at === 'top' ? <AddSheet key={sheet.mode} mode={sheet.mode} meal={sheet.meal} day={day} slots={slots} onDone={(t) => { setSheet(null); if (t) done(t); }} /> : null}
 
       {/* history sits at the bottom, closed until tapped */}
       {profile ? <FoodHistory userId={profile.id} target={target ?? null} day={day} onPickDay={setDay} refresh={meals} /> : null}
@@ -247,7 +247,7 @@ function ItemRow({ i, onDelete, onEdit }: { i: MealItem; onDelete: () => void; o
 }
 
 /** One sheet for every way of adding: pick the meal, then the food */
-function AddSheet({ mode: mode0, meal: meal0, day, bare, onDone }: { mode: Mode; meal: string; day: string; bare?: boolean; onDone: (msg?: string) => void }) {
+function AddSheet({ mode: mode0, meal: meal0, day, bare, slots, onDone }: { mode: Mode; meal: string; day: string; bare?: boolean; slots?: string[]; onDone: (msg?: string) => void }) {
   const { profile } = useAuth();
   const [meal, setMeal] = useState(meal0);
   const [mode, setMode] = useState<Mode>(mode0);
@@ -270,13 +270,15 @@ function AddSheet({ mode: mode0, meal: meal0, day, bare, onDone }: { mode: Mode;
         <Pressable accessibilityRole="button" accessibilityLabel="ปิด" onPress={() => onDone()} hitSlop={8}><Icon name="x" size={20} color={C.muted} /></Pressable>
       </View> : null}
       {bare ? <Chips options={[{ v: 'ai', t: '✦ AI' }, { v: 'search', t: 'ค้นหา' }, { v: 'fav', t: 'โปรด' }, { v: 'recent', t: 'ล่าสุด' }, { v: 'custom', t: 'สร้างเอง' }, { v: 'photo', t: '✦ ถ่ายรูป' }] as { v: Mode; t: string }[]} value={mode} onChange={setMode} />
-        : making ? null : <Txt muted size={13}>{`เพิ่มลง${meal} · มื้ออื่นกด + ที่มื้อนั้นด้านบน`}</Txt>}
+        : making || (mode === 'photo' && slots?.length) ? null
+          : <Txt muted size={13}>{`เพิ่มลง${meal} · มื้ออื่นกด + ที่มื้อนั้นด้านบน`}</Txt>}
       {err ? <Notice text={err} /> : null}
       {mode === 'search' ? <SearchFoods onPick={save} busy={busy} /> : null}
       {mode === 'fav' ? <Favorites onPick={save} busy={busy} onMaking={setMaking} /> : null}
       {mode === 'recent' ? <Recent onPick={save} /> : null}
       {mode === 'custom' ? <Custom onSave={save} busy={busy} /> : null}
-      {mode === 'photo' ? <AiText photo onSave={save} busy={busy} /> : null}
+      {mode === 'photo' ? <AiText photo onSave={save} busy={busy}
+        picker={!bare && slots?.length ? <Chips label="เพิ่มลงมื้อ" options={slots.map(n => ({ v: n, t: n }))} value={meal} onChange={setMeal} /> : undefined} /> : null}
       {mode === 'ai' ? <AiText onSave={save} busy={busy} /> : null}
   </>;
   return bare ? <View style={{ gap: 12 }}>{body}</View> : <Card>{body}</Card>;
@@ -613,7 +615,7 @@ async function shrinkPhoto(file: File): Promise<{ b64: string; preview: string }
   return { b64: preview.split(',')[1], preview };
 }
 
-function AiText({ onSave, busy, photo }: { onSave: (i: NewItem) => void; busy: boolean; photo?: boolean }) {
+function AiText({ onSave, busy, photo, picker }: { onSave: (i: NewItem) => void; busy: boolean; photo?: boolean; picker?: ReactNode }) {
   const [q, setQ] = useState('');
   const [pic, setPic] = useState<{ b64: string; preview: string } | null>(null);
   const [items, setItems] = useState<AiItem[] | null>(null);
@@ -665,6 +667,7 @@ function AiText({ onSave, busy, photo }: { onSave: (i: NewItem) => void; busy: b
       <Btn icon="sparkles" label={asking ? 'AI กำลังคำนวณ…' : 'ให้ AI คำนวณ'} onPress={() => ask()} loading={asking} />
     </>}
     {items && !items.length ? <Txt muted>{note || 'AI ไม่เจออาหารในข้อความนี้'}</Txt> : null}
+    {items?.length ? picker ?? null : null}
     {(items ?? []).map((i, k) => editing === k ? (
       <AiEdit key={k} item={i} onCancel={() => setEditing(null)}
         onDone={(x) => { setItems(items!.map((y, j) => (j === k ? x : y))); setEditing(null); }} />
